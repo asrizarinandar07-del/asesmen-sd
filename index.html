@@ -587,7 +587,7 @@
     <div class="splash-card">
       <div class="splash-badge">SD • KURIKULUM MERDEKA</div>
       <h1>Sistem Koreksi & Analisis Butir Soal SD</h1>
-      <p>Multi-Mapel SD & Muatan Lokal • Rekap Nilai & KKTP • Ketercapaian TP • Analisis Butir Soal & Cetak A4</p>
+      <p>Multi-Mapel SD & Muatan Lokal • 6 Bentuk Soal • Rekap Nilai & KKTP • Analisis Butir Soal & Cetak A4</p>
       <div class="splash-credit">
         Dikembangkan oleh <strong>Asriza Rinandar, S.Pd</strong>
       </div>
@@ -780,10 +780,19 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = "ASESMEN_SD_KURMER_V3_MULTIMAPEL";
+    const STORAGE_KEY = "ASESMEN_SD_KURMER_V4_DROPDOWN6";
     const SESSION_KEY = "ASESMEN_SD_AUTH_SESSION";
     const AUTH_USER = "analisis";
     const AUTH_PASS = "sd105285";
+
+    const JENIS_SOAL_LIST = [
+      "Pilihan Ganda",
+      "Pilihan Ganda Kompleks",
+      "Benar / Salah",
+      "Menjodohkan",
+      "Isian / Uraian Singkat",
+      "Uraian / Esai"
+    ];
 
     function cleanText(val, fallback = "") {
       if (val === undefined || val === null) return fallback;
@@ -792,6 +801,30 @@
         return fallback;
       }
       return str;
+    }
+
+    function normalizeJenisSoal(val, fallback = "Pilihan Ganda") {
+      const cleaned = cleanText(val, fallback);
+      const matched = JENIS_SOAL_LIST.find(
+        (item) => item.toLowerCase() === cleaned.toLowerCase()
+      );
+      if (matched) return matched;
+      if (cleaned.toLowerCase().includes("uraian singkat") || cleaned.toLowerCase().includes("isian")) {
+        return "Isian / Uraian Singkat";
+      }
+      if (cleaned.toLowerCase().includes("esai") || cleaned.toLowerCase().includes("uraian")) {
+        return "Uraian / Esai";
+      }
+      if (cleaned.toLowerCase().includes("kompleks")) {
+        return "Pilihan Ganda Kompleks";
+      }
+      if (cleaned.toLowerCase().includes("benar")) {
+        return "Benar / Salah";
+      }
+      if (cleaned.toLowerCase().includes("jodoh")) {
+        return "Menjodohkan";
+      }
+      return JENIS_SOAL_LIST.includes(fallback) ? fallback : "Pilihan Ganda";
     }
 
     function formatNamaGelar(nama, fallback = "") {
@@ -863,16 +896,16 @@
           {
             id: "S2",
             no: 2,
-            tipe: "Pilihan Ganda",
+            tipe: "Benar / Salah",
             bobot: 1,
             kodeTp: "TP-IPAS-6.2",
             deskripsiTp: "Mengidentifikasi kearifan lokal dan pelestarian lingkungan sekitar",
-            pengecoh: "A: 4 | B: 3 | C: 14 | D: 2"
+            pengecoh: "Benar: 16 | Salah: 7"
           },
           {
             id: "S3",
             no: 3,
-            tipe: "Uraian Singkat",
+            tipe: "Isian / Uraian Singkat",
             bobot: 2,
             kodeTp: "TP-IPAS-6.2",
             deskripsiTp: "Mengidentifikasi kearifan lokal dan pelestarian lingkungan sekitar",
@@ -915,16 +948,16 @@
           {
             id: "S2",
             no: 2,
-            tipe: "Pilihan Ganda",
+            tipe: "Pilihan Ganda Kompleks",
             bobot: 1,
             kodeTp: "TP-MAT-6.2",
             deskripsiTp: "Menentukan keliling dan luas bangun datar komposit",
-            pengecoh: "A: 14 | B: 4 | C: 3 | D: 2"
+            pengecoh: "Tepat: 15 | Kurang tepat: 8"
           },
           {
             id: "S3",
             no: 3,
-            tipe: "Uraian Singkat",
+            tipe: "Uraian / Esai",
             bobot: 2,
             kodeTp: "TP-MAT-6.2",
             deskripsiTp: "Menentukan keliling dan luas bangun datar komposit",
@@ -967,16 +1000,16 @@
           {
             id: "S2",
             no: 2,
-            tipe: "Pilihan Ganda",
+            tipe: "Menjodohkan",
             bobot: 1,
             kodeTp: "TP-BIN-6.2",
             deskripsiTp: "Menggunakan sinonim, antonim, dan kosakata baku dalam kalimat efektif",
-            pengecoh: "A: 2 | B: 4 | C: 2 | D: 15"
+            pengecoh: "Tepat: 17 | Kurang tepat: 6"
           },
           {
             id: "S3",
             no: 3,
-            tipe: "Uraian Singkat",
+            tipe: "Isian / Uraian Singkat",
             bobot: 2,
             kodeTp: "TP-BIN-6.2",
             deskripsiTp: "Menggunakan sinonim, antonim, dan kosakata baku dalam kalimat efektif",
@@ -1005,7 +1038,6 @@
         };
       }
 
-      // Default: PENDIDIKAN PANCASILA atau mapel custom baru
       const soalPkn = [
         {
           id: "S1",
@@ -1028,7 +1060,7 @@
         {
           id: "S3",
           no: 3,
-          tipe: "Uraian Singkat",
+          tipe: "Isian / Uraian Singkat",
           bobot: 2,
           kodeTp: "TP-6.2",
           deskripsiTp: "Menjelaskan hubungan antara hak, kewajiban, dan norma di lingkungan masyarakat",
@@ -1095,7 +1127,7 @@
         return {
           id: cleanText(s?.id, `S${sIdx + 1}`),
           no: sIdx + 1,
-          tipe: cleanText(s?.tipe, "Pilihan Ganda"),
+          tipe: normalizeJenisSoal(s?.tipe, "Pilihan Ganda"),
           bobot: Number.isFinite(bobotVal) && bobotVal > 0 ? bobotVal : 1,
           kodeTp: cleanText(s?.kodeTp, `TP-${sIdx + 1}`),
           deskripsiTp: cleanText(s?.deskripsiTp, "Tujuan Pembelajaran belum diisi"),
@@ -1269,7 +1301,7 @@
         {
           id: "S2",
           no: 2,
-          tipe: "Uraian Singkat",
+          tipe: "Isian / Uraian Singkat",
           bobot: 2,
           kodeTp: "TP-2",
           deskripsiTp: `Capaian pembelajaran ${namaBersih} bagian 2`,
@@ -1468,7 +1500,7 @@
 
         return {
           no: idx + 1,
-          tipe: cleanText(s.tipe, "Pilihan Ganda"),
+          tipe: normalizeJenisSoal(s.tipe, "Pilihan Ganda"),
           indeksPText: indeksP.toFixed(2),
           kesukaran,
           indeksDText: indeksD.toFixed(2),
@@ -1603,12 +1635,23 @@
       showToast("Data siswa dihapus");
     }
 
+    function renderDropdownJenisSoal(soalId, currentTipe) {
+      const selected = normalizeJenisSoal(currentTipe, "Pilihan Ganda");
+      const options = JENIS_SOAL_LIST
+        .map(
+          (jenis) =>
+            `<option value="${escapeHtml(jenis)}" ${jenis === selected ? "selected" : ""}>${escapeHtml(jenis)}</option>`
+        )
+        .join("");
+      return `<select class="form-control" style="min-width: 180px;" onchange="updateSoalField('${soalId}', 'tipe', this.value)">${options}</select>`;
+    }
+
     function renderTabelSoal(active) {
       const rows = active.soal
         .map((s, idx) => `
           <tr>
             <td>${idx + 1}</td>
-            <td><input type="text" class="form-control" style="min-width:120px;" value="${escapeHtml(s.tipe)}" onchange="updateSoalField('${s.id}', 'tipe', this.value)" /></td>
+            <td>${renderDropdownJenisSoal(s.id, s.tipe)}</td>
             <td><input type="number" class="score-input" min="0.5" step="0.5" value="${s.bobot}" onchange="updateSoalField('${s.id}', 'bobot', this.value)" /></td>
             <td><input type="text" class="form-control" style="width:95px;" value="${escapeHtml(s.kodeTp)}" onchange="updateSoalField('${s.id}', 'kodeTp', this.value)" /></td>
             <td><input type="text" class="form-control" style="min-width:220px;" value="${escapeHtml(s.deskripsiTp)}" onchange="updateSoalField('${s.id}', 'deskripsiTp', this.value)" /></td>
@@ -1643,6 +1686,8 @@
       if (field === "bobot") {
         const num = Number(val);
         s.bobot = Number.isFinite(num) && num > 0 ? num : 1;
+      } else if (field === "tipe") {
+        s.tipe = normalizeJenisSoal(val, "Pilihan Ganda");
       } else {
         s[field] = cleanText(val, "");
       }
