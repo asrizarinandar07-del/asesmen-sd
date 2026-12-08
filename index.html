@@ -247,6 +247,40 @@
       padding: 0 16px 36px;
     }
 
+    .mapel-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+
+    .mapel-switcher {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .mapel-switcher label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      white-space: nowrap;
+    }
+
+    .mapel-switcher select {
+      max-width: 320px;
+      font-weight: 600;
+    }
+
     .tabs {
       display: flex;
       flex-wrap: wrap;
@@ -377,11 +411,6 @@
     .badge-remedial {
       background: var(--danger-bg);
       color: var(--danger);
-    }
-
-    .badge-warn {
-      background: var(--warn-bg);
-      color: var(--warn);
     }
 
     .score-input {
@@ -518,6 +547,7 @@
       #splashScreen,
       #loginScreen,
       .topbar,
+      .mapel-bar,
       .tabs,
       .no-print,
       .toast {
@@ -557,7 +587,7 @@
     <div class="splash-card">
       <div class="splash-badge">SD • KURIKULUM MERDEKA</div>
       <h1>Sistem Koreksi & Analisis Butir Soal SD</h1>
-      <p>Semua Mapel SD & Muatan Lokal • Rekap Nilai & KKTP • Ketercapaian TP • Analisis Butir Soal & Cetak A4</p>
+      <p>Multi-Mapel SD & Muatan Lokal • Rekap Nilai & KKTP • Ketercapaian TP • Analisis Butir Soal & Cetak A4</p>
       <div class="splash-credit">
         Dikembangkan oleh <strong>Asriza Rinandar, S.Pd</strong>
       </div>
@@ -599,6 +629,18 @@
     </header>
 
     <main class="container">
+      <!-- Baris Pemilih Multi-Mata Pelajaran -->
+      <div class="mapel-bar no-print">
+        <div class="mapel-switcher">
+          <label for="selectMapelAktif">Mata Pelajaran Aktif:</label>
+          <select id="selectMapelAktif" class="form-control" onchange="switchMapel(this.value)"></select>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+          <button type="button" class="btn btn-teal btn-sm" onclick="tambahMapelBaru()">+ Mapel Baru</button>
+          <button type="button" class="btn btn-danger btn-sm" onclick="hapusMapelAktif()">Hapus Mapel</button>
+        </div>
+      </div>
+
       <!-- Navigasi Tab -->
       <div class="tabs">
         <button type="button" class="tab-btn active" data-tab="tabRekap" onclick="switchTab('tabRekap')">Rekap & Input Nilai</button>
@@ -607,11 +649,11 @@
         <button type="button" class="tab-btn" data-tab="tabPengaturan" onclick="switchTab('tabPengaturan')">Pengaturan & Profil</button>
       </div>
 
-      <!-- Pengaturan Asesmen Cepat di Atas -->
+      <!-- Pengaturan Asesmen Mapel Aktif -->
       <div class="card no-print">
         <div class="grid-2">
           <div class="form-group" style="margin-bottom: 0;">
-            <label for="cfgMapel">Mata Pelajaran</label>
+            <label for="cfgMapel">Nama Mata Pelajaran</label>
             <input type="text" id="cfgMapel" class="form-control" onchange="updateAsesmenMeta()" />
           </div>
           <div class="form-group" style="margin-bottom: 0;">
@@ -660,7 +702,7 @@
             <h3>Pengaturan Butir Soal, Bobot & Tujuan Pembelajaran (TP)</h3>
             <div style="display: flex; gap: 6px;">
               <button type="button" class="btn btn-teal btn-sm" onclick="tambahSoal()">+ Tambah Butir Soal</button>
-              <button type="button" class="btn btn-outline btn-sm" onclick="resetContohData()">Muat Ulang Data Contoh</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="resetContohMapelAktif()">Muat Ulang Data Contoh Mapel</button>
             </div>
           </div>
           <div class="table-wrap" id="tabelSoalContainer"></div>
@@ -738,12 +780,11 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = "ASESMEN_SD_KURMER_V2_STATE";
+    const STORAGE_KEY = "ASESMEN_SD_KURMER_V3_MULTIMAPEL";
     const SESSION_KEY = "ASESMEN_SD_AUTH_SESSION";
     const AUTH_USER = "analisis";
     const AUTH_PASS = "sd105285";
 
-    // Helper aman: tidak pernah menghasilkan teks "undefined" atau "null"
     function cleanText(val, fallback = "") {
       if (val === undefined || val === null) return fallback;
       const str = String(val).trim();
@@ -753,7 +794,6 @@
       return str;
     }
 
-    // Normalisasi tanda baca nama & gelar (contoh: TUKIMUN, S.Pd)
     function formatNamaGelar(nama, fallback = "") {
       const cleaned = cleanText(nama, fallback);
       if (!cleaned) return "";
@@ -777,7 +817,259 @@
         .replace(/"/g, "&quot;");
     }
 
+    function getBaseSiswaList() {
+      return [
+        { id: "M1", nisn: "3150955025", nama: "ADIBA SYAKILA" },
+        { id: "M2", nisn: "3157043374", nama: "AGHA FATHAN ZAMY" },
+        { id: "M3", nisn: "3147586584", nama: "AHMAD AL HAFEEZHI" },
+        { id: "M4", nisn: "3143070256", nama: "AL HAFIZ FATAN ADHA" },
+        { id: "M5", nisn: "3142930072", nama: "ALITA" },
+        { id: "M6", nisn: "3141592328", nama: "ALTHAF DIRGA PRATAMA" },
+        { id: "M7", nisn: "3156830522", nama: "AMELIA YASMIN" },
+        { id: "M8", nisn: "3157036973", nama: "DIFA ASMAWIJAYA" },
+        { id: "M9", nisn: "3138727276", nama: "ERICK NUGRAHA" },
+        { id: "M10", nisn: "3157680140", nama: "FRADIVTA RAMAZAN" },
+        { id: "M11", nisn: "3159559810", nama: "IRMA JUWINTA Br SIREGAR" },
+        { id: "M12", nisn: "3150837601", nama: "KESYAVANI KHUMAIRA" },
+        { id: "M13", nisn: "3152202030", nama: "KEYLA ISNAINA" },
+        { id: "M14", nisn: "3153148121", nama: "KRISNA ZEFANYA TAMBUNAN" },
+        { id: "M15", nisn: "3154748433", nama: "LUCKY AYDI PRANAJA" },
+        { id: "M16", nisn: "3159312121", nama: "M. AYAZ" },
+        { id: "M17", nisn: "3150745503", nama: "MUHAMMAD ARVI ALVIANSYAH" },
+        { id: "M18", nisn: "3140151468", nama: "MUHAMMAD REYHAN PRATAMA" },
+        { id: "M19", nisn: "3155690531", nama: "MUHAMMAD ROHAN RABIKI AL-FATIH" },
+        { id: "M20", nisn: "3165648313", nama: "NASYA ATHIFAH" },
+        { id: "M21", nisn: "3144324661", nama: "RAMDAN" },
+        { id: "M22", nisn: "3154780432", nama: "RIZKY ADHITYA" },
+        { id: "M23", nisn: "3148345899", nama: "YASHRAISA FAHIRA" }
+      ];
+    }
+
+    function createMapelPreset(namaMapel, idMapel) {
+      const upper = cleanText(namaMapel, "MATA PELAJARAN").toUpperCase();
+      const baseSiswa = getBaseSiswaList();
+
+      if (upper.includes("IPAS")) {
+        const soalIpas = [
+          {
+            id: "S1",
+            no: 1,
+            tipe: "Pilihan Ganda",
+            bobot: 1,
+            kodeTp: "TP-IPAS-6.1",
+            deskripsiTp: "Mendeskripsikan sistem organ tubuh manusia yang berkaitan dengan pernapasan/pencernaan",
+            pengecoh: "A: 3 | B: 16 | C: 2 | D: 2"
+          },
+          {
+            id: "S2",
+            no: 2,
+            tipe: "Pilihan Ganda",
+            bobot: 1,
+            kodeTp: "TP-IPAS-6.2",
+            deskripsiTp: "Mengidentifikasi kearifan lokal dan pelestarian lingkungan sekitar",
+            pengecoh: "A: 4 | B: 3 | C: 14 | D: 2"
+          },
+          {
+            id: "S3",
+            no: 3,
+            tipe: "Uraian Singkat",
+            bobot: 2,
+            kodeTp: "TP-IPAS-6.2",
+            deskripsiTp: "Mengidentifikasi kearifan lokal dan pelestarian lingkungan sekitar",
+            pengecoh: "Skor penuh: 15 | Skor sebagian: 5 | Skor 0: 3"
+          }
+        ];
+
+        const siswaIpas = baseSiswa.map((s, idx) => ({
+          ...s,
+          skorPerSoal: {
+            S1: idx % 5 === 0 ? 0 : 1,
+            S2: idx % 4 === 0 ? 0 : 1,
+            S3: idx % 6 === 0 ? 0 : idx % 3 === 0 ? 1 : 2
+          }
+        }));
+
+        return {
+          id: idMapel || "mapel_ipas",
+          mapel: "IPAS",
+          jenis: "",
+          kelas: "Kelas VI-A",
+          tahunAjaran: "2026/2027",
+          kktp: 70,
+          soal: soalIpas,
+          siswa: siswaIpas
+        };
+      }
+
+      if (upper.includes("MATEMATIKA")) {
+        const soalMat = [
+          {
+            id: "S1",
+            no: 1,
+            tipe: "Pilihan Ganda",
+            bobot: 1,
+            kodeTp: "TP-MAT-6.1",
+            deskripsiTp: "Menyelesaikan operasi hitung pecahan dan desimal dalam konteks sehari-hari",
+            pengecoh: "A: 3 | B: 2 | C: 15 | D: 3"
+          },
+          {
+            id: "S2",
+            no: 2,
+            tipe: "Pilihan Ganda",
+            bobot: 1,
+            kodeTp: "TP-MAT-6.2",
+            deskripsiTp: "Menentukan keliling dan luas bangun datar komposit",
+            pengecoh: "A: 14 | B: 4 | C: 3 | D: 2"
+          },
+          {
+            id: "S3",
+            no: 3,
+            tipe: "Uraian Singkat",
+            bobot: 2,
+            kodeTp: "TP-MAT-6.2",
+            deskripsiTp: "Menentukan keliling dan luas bangun datar komposit",
+            pengecoh: "Skor penuh: 13 | Skor sebagian: 7 | Skor 0: 3"
+          }
+        ];
+
+        const siswaMat = baseSiswa.map((s, idx) => ({
+          ...s,
+          skorPerSoal: {
+            S1: idx % 4 === 0 ? 0 : 1,
+            S2: idx % 3 === 0 ? 0 : 1,
+            S3: idx % 5 === 0 ? 0 : idx % 2 === 0 ? 2 : 1
+          }
+        }));
+
+        return {
+          id: idMapel || "mapel_matematika",
+          mapel: "MATEMATIKA",
+          jenis: "",
+          kelas: "Kelas VI-A",
+          tahunAjaran: "2026/2027",
+          kktp: 70,
+          soal: soalMat,
+          siswa: siswaMat
+        };
+      }
+
+      if (upper.includes("BAHASA INDONESIA")) {
+        const soalBind = [
+          {
+            id: "S1",
+            no: 1,
+            tipe: "Pilihan Ganda",
+            bobot: 1,
+            kodeTp: "TP-BIN-6.1",
+            deskripsiTp: "Menentukan ide pokok dan informasi penting dari teks informatif",
+            pengecoh: "A: 16 | B: 3 | C: 2 | D: 2"
+          },
+          {
+            id: "S2",
+            no: 2,
+            tipe: "Pilihan Ganda",
+            bobot: 1,
+            kodeTp: "TP-BIN-6.2",
+            deskripsiTp: "Menggunakan sinonim, antonim, dan kosakata baku dalam kalimat efektif",
+            pengecoh: "A: 2 | B: 4 | C: 2 | D: 15"
+          },
+          {
+            id: "S3",
+            no: 3,
+            tipe: "Uraian Singkat",
+            bobot: 2,
+            kodeTp: "TP-BIN-6.2",
+            deskripsiTp: "Menggunakan sinonim, antonim, dan kosakata baku dalam kalimat efektif",
+            pengecoh: "Skor penuh: 15 | Skor sebagian: 6 | Skor 0: 2"
+          }
+        ];
+
+        const siswaBind = baseSiswa.map((s, idx) => ({
+          ...s,
+          skorPerSoal: {
+            S1: idx % 6 === 0 ? 0 : 1,
+            S2: idx % 4 === 0 ? 0 : 1,
+            S3: idx % 7 === 0 ? 0 : idx % 2 === 0 ? 2 : 1
+          }
+        }));
+
+        return {
+          id: idMapel || "mapel_bind",
+          mapel: "BAHASA INDONESIA",
+          jenis: "",
+          kelas: "Kelas VI-A",
+          tahunAjaran: "2026/2027",
+          kktp: 70,
+          soal: soalBind,
+          siswa: siswaBind
+        };
+      }
+
+      // Default: PENDIDIKAN PANCASILA atau mapel custom baru
+      const soalPkn = [
+        {
+          id: "S1",
+          no: 1,
+          tipe: "Pilihan Ganda",
+          bobot: 1,
+          kodeTp: "TP-6.1",
+          deskripsiTp: "Mengidentifikasi penerapan nilai-nilai Pancasila dalam kehidupan sehari-hari",
+          pengecoh: "A: 4 | B: 15 | C: 2 | D: 2"
+        },
+        {
+          id: "S2",
+          no: 2,
+          tipe: "Pilihan Ganda",
+          bobot: 1,
+          kodeTp: "TP-6.2",
+          deskripsiTp: "Menjelaskan hubungan antara hak, kewajiban, dan norma di lingkungan masyarakat",
+          pengecoh: "A: 3 | B: 5 | C: 13 | D: 2"
+        },
+        {
+          id: "S3",
+          no: 3,
+          tipe: "Uraian Singkat",
+          bobot: 2,
+          kodeTp: "TP-6.2",
+          deskripsiTp: "Menjelaskan hubungan antara hak, kewajiban, dan norma di lingkungan masyarakat",
+          pengecoh: "Skor penuh: 14 | Skor sebagian: 6 | Skor 0: 3"
+        }
+      ];
+
+      const skorAwalPkn = [
+        [1, 1, 2], [1, 0, 2], [1, 1, 1], [0, 1, 1], [1, 1, 2],
+        [1, 0, 1], [1, 1, 2], [0, 0, 1], [1, 1, 0], [1, 1, 2],
+        [1, 1, 1], [1, 0, 2], [1, 1, 2], [0, 1, 1], [1, 0, 1],
+        [1, 1, 2], [0, 1, 1], [1, 0, 0], [1, 1, 2], [1, 1, 2],
+        [0, 0, 1], [1, 1, 1], [1, 1, 2]
+      ];
+
+      const siswaPkn = baseSiswa.map((s, idx) => {
+        const sc = skorAwalPkn[idx] || [0, 0, 0];
+        return {
+          ...s,
+          skorPerSoal: { S1: sc[0], S2: sc[1], S3: sc[2] }
+        };
+      });
+
+      return {
+        id: idMapel || "mapel_pkn",
+        mapel: upper || "PENDIDIKAN PANCASILA",
+        jenis: "",
+        kelas: "Kelas VI-A",
+        tahunAjaran: "2026/2027",
+        kktp: 70,
+        soal: soalPkn,
+        siswa: siswaPkn
+      };
+    }
+
     function getDefaultState() {
+      const m1 = createMapelPreset("PENDIDIKAN PANCASILA", "mapel_pkn");
+      const m2 = createMapelPreset("IPAS", "mapel_ipas");
+      const m3 = createMapelPreset("MATEMATIKA", "mapel_mat");
+      const m4 = createMapelPreset("BAHASA INDONESIA", "mapel_bind");
+
       return {
         profil: {
           namaSekolah: "UPT SPF SD INPRES 105285 TANDAM HILIR I",
@@ -788,70 +1080,54 @@
           guruNip: "19800907 202221 1 004",
           tanggalCetak: formatTanggalIndonesia()
         },
-        asesmen: {
-          mapel: "PENDIDIKAN PANCASILA",
-          jenis: "",
-          kelas: "Kelas VI-A",
-          tahunAjaran: "2026/2027",
-          kktp: 70
-        },
-        soal: [
-          {
-            id: "S1",
-            no: 1,
-            tipe: "Pilihan Ganda",
-            bobot: 1,
-            kodeTp: "TP-6.1",
-            deskripsiTp: "Mengidentifikasi penerapan nilai-nilai Pancasila dalam kehidupan sehari-hari",
-            kunci: "B",
-            pengecoh: "A: 4 | B: 15 | C: 2 | D: 2"
-          },
-          {
-            id: "S2",
-            no: 2,
-            tipe: "Pilihan Ganda",
-            bobot: 1,
-            kodeTp: "TP-6.2",
-            deskripsiTp: "Menjelaskan hubungan antara hak, kewajiban, dan norma di lingkungan masyarakat",
-            kunci: "C",
-            pengecoh: "A: 3 | B: 5 | C: 13 | D: 2"
-          },
-          {
-            id: "S3",
-            no: 3,
-            tipe: "Uraian Singkat",
-            bobot: 2,
-            kodeTp: "TP-6.2",
-            deskripsiTp: "Menjelaskan hubungan antara hak, kewajiban, dan norma di lingkungan masyarakat",
-            kunci: "Musyawarah mufakat",
-            pengecoh: "Skor penuh: 14 | Skor sebagian: 6 | Skor 0: 3"
-          }
-        ],
-        siswa: [
-          { id: "M1", nisn: "3150955025", nama: "ADIBA SYAKILA", skorPerSoal: { S1: 1, S2: 1, S3: 2 } },
-          { id: "M2", nisn: "3157043374", nama: "AGHA FATHAN ZAMY", skorPerSoal: { S1: 1, S2: 0, S3: 2 } },
-          { id: "M3", nisn: "3147586584", nama: "AHMAD AL HAFEEZHI", skorPerSoal: { S1: 1, S2: 1, S3: 1 } },
-          { id: "M4", nisn: "3143070256", nama: "AL HAFIZ FATAN ADHA", skorPerSoal: { S1: 0, S2: 1, S3: 1 } },
-          { id: "M5", nisn: "3142930072", nama: "ALITA", skorPerSoal: { S1: 1, S2: 1, S3: 2 } },
-          { id: "M6", nisn: "3141592328", nama: "ALTHAF DIRGA PRATAMA", skorPerSoal: { S1: 1, S2: 0, S3: 1 } },
-          { id: "M7", nisn: "3156830522", nama: "AMELIA YASMIN", skorPerSoal: { S1: 1, S2: 1, S3: 2 } },
-          { id: "M8", nisn: "3157036973", nama: "DIFA ASMAWIJAYA", skorPerSoal: { S1: 0, S2: 0, S3: 1 } },
-          { id: "M9", nisn: "3138727276", nama: "ERICK NUGRAHA", skorPerSoal: { S1: 1, S2: 1, S3: 0 } },
-          { id: "M10", nisn: "3157680140", nama: "FRADIVTA RAMAZAN", skorPerSoal: { S1: 1, S2: 1, S3: 2 } },
-          { id: "M11", nisn: "3159559810", nama: "IRMA JUWINTA Br SIREGAR", skorPerSoal: { S1: 1, S2: 1, S3: 1 } },
-          { id: "M12", nisn: "3150837601", nama: "KESYAVANI KHUMAIRA", skorPerSoal: { S1: 1, S2: 0, S3: 2 } },
-          { id: "M13", nisn: "3152202030", nama: "KEYLA ISNAINA", skorPerSoal: { S1: 1, S2: 1, S3: 2 } },
-          { id: "M14", nisn: "3153148121", nama: "KRISNA ZEFANYA TAMBUNAN", skorPerSoal: { S1: 0, S2: 1, S3: 1 } },
-          { id: "M15", nisn: "3154748433", nama: "LUCKY AYDI PRANAJA", skorPerSoal: { S1: 1, S2: 0, S3: 1 } },
-          { id: "M16", nisn: "3159312121", nama: "M. AYAZ", skorPerSoal: { S1: 1, S2: 1, S3: 2 } },
-          { id: "M17", nisn: "3150745503", nama: "MUHAMMAD ARVI ALVIANSYAH", skorPerSoal: { S1: 0, S2: 1, S3: 1 } },
-          { id: "M18", nisn: "3140151468", nama: "MUHAMMAD REYHAN PRATAMA", skorPerSoal: { S1: 1, S2: 0, S3: 0 } },
-          { id: "M19", nisn: "3155690531", nama: "MUHAMMAD ROHAN RABIKI AL-FATIH", skorPerSoal: { S1: 1, S2: 1, S3: 2 } },
-          { id: "M20", nisn: "3165648313", nama: "NASYA ATHIFAH", skorPerSoal: { S1: 1, S2: 1, S3: 2 } },
-          { id: "M21", nisn: "3144324661", nama: "RAMDAN", skorPerSoal: { S1: 0, S2: 0, S3: 1 } },
-          { id: "M22", nisn: "3154780432", nama: "RIZKY ADHITYA", skorPerSoal: { S1: 1, S2: 1, S3: 1 } },
-          { id: "M23", nisn: "3148345899", nama: "YASHRAISA FAHIRA", skorPerSoal: { S1: 1, S2: 1, S3: 2 } }
-        ]
+        activeMapelId: m1.id,
+        mapelList: [m1, m2, m3, m4]
+      };
+    }
+
+    function normalizeMapelItem(item, idx) {
+      const def = createMapelPreset(cleanText(item?.mapel, "MATA PELAJARAN"), cleanText(item?.id, `mapel_${idx + 1}`));
+      const kktpNum = Number(cleanText(item?.kktp, "70"));
+
+      const soalRaw = Array.isArray(item?.soal) && item.soal.length > 0 ? item.soal : def.soal;
+      const soal = soalRaw.map((s, sIdx) => {
+        const bobotVal = Number(cleanText(s?.bobot, "1"));
+        return {
+          id: cleanText(s?.id, `S${sIdx + 1}`),
+          no: sIdx + 1,
+          tipe: cleanText(s?.tipe, "Pilihan Ganda"),
+          bobot: Number.isFinite(bobotVal) && bobotVal > 0 ? bobotVal : 1,
+          kodeTp: cleanText(s?.kodeTp, `TP-${sIdx + 1}`),
+          deskripsiTp: cleanText(s?.deskripsiTp, "Tujuan Pembelajaran belum diisi"),
+          pengecoh: cleanText(s?.pengecoh, "Belum dianalisis")
+        };
+      });
+
+      const siswaRaw = Array.isArray(item?.siswa) ? item.siswa : def.siswa;
+      const siswa = siswaRaw.map((m, mIdx) => {
+        const skorMap = {};
+        const rawSkor = m && typeof m.skorPerSoal === "object" && m.skorPerSoal !== null ? m.skorPerSoal : {};
+        soal.forEach((s) => {
+          const val = Number(cleanText(rawSkor[s.id], "0"));
+          skorMap[s.id] = Number.isFinite(val) && val >= 0 ? Math.min(val, s.bobot) : 0;
+        });
+        return {
+          id: cleanText(m?.id, `M${mIdx + 1}_${idx}_${mIdx}`),
+          nisn: cleanText(m?.nisn, "-"),
+          nama: cleanText(m?.nama, `Siswa ${mIdx + 1}`),
+          skorPerSoal: skorMap
+        };
+      });
+
+      return {
+        id: cleanText(item?.id, `mapel_${idx + 1}`),
+        mapel: cleanText(item?.mapel, def.mapel),
+        jenis: cleanText(item?.jenis, ""),
+        kelas: cleanText(item?.kelas, "Kelas VI-A"),
+        tahunAjaran: cleanText(item?.tahunAjaran, "2026/2027"),
+        kktp: Number.isFinite(kktpNum) && kktpNum >= 0 ? kktpNum : 70,
+        soal,
+        siswa
       };
     }
 
@@ -859,7 +1135,6 @@
       const def = getDefaultState();
       const src = raw && typeof raw === "object" ? raw : {};
       const profSrc = src.profil && typeof src.profil === "object" ? src.profil : {};
-      const asesSrc = src.asesmen && typeof src.asesmen === "object" ? src.asesmen : {};
 
       const profil = {
         namaSekolah: cleanText(profSrc.namaSekolah, def.profil.namaSekolah),
@@ -871,51 +1146,20 @@
         tanggalCetak: cleanText(profSrc.tanggalCetak, def.profil.tanggalCetak)
       };
 
-      const kktpNum = Number(cleanText(asesSrc.kktp, String(def.asesmen.kktp)));
-      const asesmen = {
-        mapel: cleanText(asesSrc.mapel, def.asesmen.mapel),
-        jenis: cleanText(asesSrc.jenis, ""),
-        kelas: cleanText(asesSrc.kelas, def.asesmen.kelas),
-        tahunAjaran: cleanText(asesSrc.tahunAjaran, def.asesmen.tahunAjaran),
-        kktp: Number.isFinite(kktpNum) && kktpNum >= 0 ? kktpNum : 70
-      };
+      const listRaw = Array.isArray(src.mapelList) && src.mapelList.length > 0 ? src.mapelList : def.mapelList;
+      const mapelList = listRaw.map((m, idx) => normalizeMapelItem(m, idx));
+      const activeExists = mapelList.some((m) => m.id === src.activeMapelId);
+      const activeMapelId = activeExists ? src.activeMapelId : mapelList[0].id;
 
-      const soalRaw = Array.isArray(src.soal) && src.soal.length > 0 ? src.soal : def.soal;
-      const soal = soalRaw.map((item, idx) => {
-        const bobotVal = Number(cleanText(item?.bobot, "1"));
-        return {
-          id: cleanText(item?.id, `S${idx + 1}`),
-          no: idx + 1,
-          tipe: cleanText(item?.tipe, "Pilihan Ganda"),
-          bobot: Number.isFinite(bobotVal) && bobotVal > 0 ? bobotVal : 1,
-          kodeTp: cleanText(item?.kodeTp, `TP-${idx + 1}`),
-          deskripsiTp: cleanText(item?.deskripsiTp, "Tujuan Pembelajaran belum diisi"),
-          kunci: cleanText(item?.kunci, "-"),
-          pengecoh: cleanText(item?.pengecoh, "Belum dianalisis")
-        };
-      });
-
-      const siswaRaw = Array.isArray(src.siswa) ? src.siswa : def.siswa;
-      const siswa = siswaRaw.map((m, idx) => {
-        const skorMap = {};
-        const rawSkor = m && typeof m.skorPerSoal === "object" && m.skorPerSoal !== null ? m.skorPerSoal : {};
-        soal.forEach((s) => {
-          const val = Number(cleanText(rawSkor[s.id], "0"));
-          const valid = Number.isFinite(val) && val >= 0 ? Math.min(val, s.bobot) : 0;
-          skorMap[s.id] = valid;
-        });
-        return {
-          id: cleanText(m?.id, `M${idx + 1}_${Date.now()}_${idx}`),
-          nisn: cleanText(m?.nisn, "-"),
-          nama: cleanText(m?.nama, `Siswa ${idx + 1}`),
-          skorPerSoal: skorMap
-        };
-      });
-
-      return { profil, asesmen, soal, siswa };
+      return { profil, activeMapelId, mapelList };
     }
 
     let appState = loadState();
+
+    function getActiveMapel() {
+      const found = appState.mapelList.find((m) => m.id === appState.activeMapelId);
+      return found || appState.mapelList[0];
+    }
 
     function loadState() {
       try {
@@ -986,12 +1230,101 @@
       });
     }
 
+    function renderMapelSelect() {
+      const select = document.getElementById("selectMapelAktif");
+      select.innerHTML = appState.mapelList
+        .map(
+          (m) =>
+            `<option value="${escapeHtml(m.id)}" ${m.id === appState.activeMapelId ? "selected" : ""}>${escapeHtml(m.mapel)} (${escapeHtml(m.kelas)})</option>`
+        )
+        .join("");
+    }
+
+    function switchMapel(mapelId) {
+      if (!appState.mapelList.some((m) => m.id === mapelId)) return;
+      appState.activeMapelId = mapelId;
+      saveState();
+      syncFormInputsFromState();
+      renderAll();
+      showToast(`Beralih ke mapel ${getActiveMapel().mapel}`);
+    }
+
+    function tambahMapelBaru() {
+      const namaInput = prompt("Masukkan nama Mata Pelajaran baru (contoh: SENI RUPA, BAHASA INGGRIS, MULOK):");
+      if (!namaInput || !namaInput.trim()) return;
+      const namaBersih = cleanText(namaInput, "MATA PELAJARAN BARU").toUpperCase();
+      const current = getActiveMapel();
+      const newId = `mapel_${Date.now()}`;
+
+      const soalBaru = [
+        {
+          id: "S1",
+          no: 1,
+          tipe: "Pilihan Ganda",
+          bobot: 1,
+          kodeTp: "TP-1",
+          deskripsiTp: `Capaian pembelajaran ${namaBersih} bagian 1`,
+          pengecoh: "Belum dianalisis"
+        },
+        {
+          id: "S2",
+          no: 2,
+          tipe: "Uraian Singkat",
+          bobot: 2,
+          kodeTp: "TP-2",
+          deskripsiTp: `Capaian pembelajaran ${namaBersih} bagian 2`,
+          pengecoh: "Belum dianalisis"
+        }
+      ];
+
+      const siswaSalinan = current.siswa.map((s, idx) => ({
+        id: `M_${Date.now()}_${idx}`,
+        nisn: s.nisn,
+        nama: s.nama,
+        skorPerSoal: { S1: 0, S2: 0 }
+      }));
+
+      appState.mapelList.push({
+        id: newId,
+        mapel: namaBersih,
+        jenis: current.jenis,
+        kelas: current.kelas,
+        tahunAjaran: current.tahunAjaran,
+        kktp: current.kktp,
+        soal: soalBaru,
+        siswa: siswaSalinan
+      });
+      appState.activeMapelId = newId;
+      saveState();
+      syncFormInputsFromState();
+      renderAll();
+      showToast(`Mapel ${namaBersih} ditambahkan`);
+    }
+
+    function hapusMapelAktif() {
+      if (appState.mapelList.length <= 1) {
+        showToast("Minimal harus ada 1 mata pelajaran aktif");
+        return;
+      }
+      const current = getActiveMapel();
+      if (!confirm(`Hapus mata pelajaran "${current.mapel}" beserta rekap dan soalnya?`)) return;
+      appState.mapelList = appState.mapelList.filter((m) => m.id !== current.id);
+      appState.activeMapelId = appState.mapelList[0].id;
+      saveState();
+      syncFormInputsFromState();
+      renderAll();
+      showToast(`Mapel ${current.mapel} dihapus`);
+    }
+
     function syncFormInputsFromState() {
-      document.getElementById("cfgMapel").value = appState.asesmen.mapel;
-      document.getElementById("cfgJenis").value = appState.asesmen.jenis;
-      document.getElementById("cfgKelas").value = appState.asesmen.kelas;
-      document.getElementById("cfgTA").value = appState.asesmen.tahunAjaran;
-      document.getElementById("cfgKKTP").value = appState.asesmen.kktp;
+      const m = getActiveMapel();
+      renderMapelSelect();
+
+      document.getElementById("cfgMapel").value = m.mapel;
+      document.getElementById("cfgJenis").value = m.jenis;
+      document.getElementById("cfgKelas").value = m.kelas;
+      document.getElementById("cfgTA").value = m.tahunAjaran;
+      document.getElementById("cfgKKTP").value = m.kktp;
 
       document.getElementById("profNamaSekolah").value = appState.profil.namaSekolah;
       document.getElementById("profAlamatSekolah").value = appState.profil.alamatSekolah;
@@ -1003,15 +1336,17 @@
     }
 
     function updateAsesmenMeta() {
-      appState.asesmen.mapel = cleanText(document.getElementById("cfgMapel").value, "PENDIDIKAN PANCASILA");
-      appState.asesmen.jenis = cleanText(document.getElementById("cfgJenis").value, "");
-      appState.asesmen.kelas = cleanText(document.getElementById("cfgKelas").value, "Kelas VI-A");
-      appState.asesmen.tahunAjaran = cleanText(document.getElementById("cfgTA").value, "2026/2027");
+      const m = getActiveMapel();
+      m.mapel = cleanText(document.getElementById("cfgMapel").value, "PENDIDIKAN PANCASILA");
+      m.jenis = cleanText(document.getElementById("cfgJenis").value, "");
+      m.kelas = cleanText(document.getElementById("cfgKelas").value, "Kelas VI-A");
+      m.tahunAjaran = cleanText(document.getElementById("cfgTA").value, "2026/2027");
       const kktpVal = Number(document.getElementById("cfgKKTP").value);
-      appState.asesmen.kktp = Number.isFinite(kktpVal) && kktpVal >= 0 ? kktpVal : 70;
+      m.kktp = Number.isFinite(kktpVal) && kktpVal >= 0 ? kktpVal : 70;
       saveState();
+      renderMapelSelect();
       renderAll();
-      showToast("Pengaturan asesmen diperbarui");
+      showToast("Pengaturan asesmen mapel diperbarui");
     }
 
     function simpanProfil() {
@@ -1029,12 +1364,13 @@
     }
 
     function computeAnalytics() {
-      const totalBobot = appState.soal.reduce((sum, s) => sum + (Number(s.bobot) || 1), 0);
-      const kktp = appState.asesmen.kktp;
+      const active = getActiveMapel();
+      const totalBobot = active.soal.reduce((sum, s) => sum + (Number(s.bobot) || 1), 0);
+      const kktp = active.kktp;
 
-      const siswaHasil = appState.siswa.map((m, idx) => {
+      const siswaHasil = active.siswa.map((m, idx) => {
         let skorDiperoleh = 0;
-        appState.soal.forEach((s) => {
+        active.soal.forEach((s) => {
           const val = Number(m.skorPerSoal?.[s.id] ?? 0);
           skorDiperoleh += Number.isFinite(val) ? val : 0;
         });
@@ -1061,9 +1397,8 @@
         ? (siswaHasil.reduce((sum, x) => sum + x.nilaiAngka, 0) / jumlahSiswa).toFixed(2)
         : "0.00";
 
-      // Rekap TP
       const tpMap = new Map();
-      appState.soal.forEach((s) => {
+      active.soal.forEach((s) => {
         const kode = cleanText(s.kodeTp, "TP-1");
         const deskripsi = cleanText(s.deskripsiTp, "Tujuan Pembelajaran belum diisi");
         const key = `${kode}__${deskripsi}`;
@@ -1080,7 +1415,7 @@
 
         const maxSkor = Number(s.bobot) || 1;
         let sumSkor = 0;
-        appState.siswa.forEach((m) => {
+        active.siswa.forEach((m) => {
           sumSkor += Number(m.skorPerSoal?.[s.id] ?? 0) || 0;
         });
         const rataPersenSoal = jumlahSiswa > 0 ? (sumSkor / (jumlahSiswa * maxSkor)) * 100 : 0;
@@ -1096,19 +1431,18 @@
         };
       });
 
-      // Analisis Butir Soal (Kelompok Atas 27% vs Kelompok Bawah 27%)
       const sortedByNilai = [...siswaHasil].sort((a, b) => b.nilaiAngka - a.nilaiAngka);
       const nKelompok = Math.max(1, Math.floor(jumlahSiswa * 0.27));
       const kelompokAtasIds = new Set(sortedByNilai.slice(0, nKelompok).map((x) => x.id));
       const kelompokBawahIds = new Set(sortedByNilai.slice(-nKelompok).map((x) => x.id));
 
-      const analisisSoal = appState.soal.map((s, idx) => {
+      const analisisSoal = active.soal.map((s, idx) => {
         const maxSkor = Number(s.bobot) || 1;
         let totalSkorSemua = 0;
         let skorAtas = 0;
         let skorBawah = 0;
 
-        appState.siswa.forEach((m) => {
+        active.siswa.forEach((m) => {
           const sk = Number(m.skorPerSoal?.[s.id] ?? 0) || 0;
           totalSkorSemua += sk;
           if (kelompokAtasIds.has(m.id)) skorAtas += sk;
@@ -1153,36 +1487,37 @@
     }
 
     function renderAll() {
+      const active = getActiveMapel();
       const data = computeAnalytics();
       document.getElementById("headerSekolah").textContent = appState.profil.namaSekolah;
       document.getElementById("headerSub").textContent =
-        `${cleanText(appState.asesmen.mapel, "Asesmen SD")} • ${cleanText(appState.asesmen.kelas, "Kelas VI-A")} • TA ${cleanText(appState.asesmen.tahunAjaran, "2026/2027")}`;
+        `${cleanText(active.mapel, "Asesmen SD")} • ${cleanText(active.kelas, "Kelas VI-A")} • TA ${cleanText(active.tahunAjaran, "2026/2027")}`;
 
-      renderRingkasanCards(data.ringkasan);
-      renderTabelInputNilai(data.siswaHasil);
-      renderTabelSoal();
+      renderRingkasanCards(data.ringkasan, active.kktp);
+      renderTabelInputNilai(data.siswaHasil, active);
+      renderTabelSoal(active);
       renderAnalisisPreview(data.rekapTp, data.analisisSoal);
-      renderLaporanA4(data);
+      renderLaporanA4(data, active);
     }
 
-    function renderRingkasanCards(r) {
+    function renderRingkasanCards(r, kktp) {
       document.getElementById("ringkasanCards").innerHTML = `
         <div class="stat-box"><div class="label">Jumlah Siswa</div><div class="value">${r.jumlahSiswa}</div></div>
-        <div class="stat-box"><div class="label">Tuntas (≥ KKTP ${appState.asesmen.kktp})</div><div class="value" style="color: var(--success);">${r.jumlahTuntas}</div></div>
+        <div class="stat-box"><div class="label">Tuntas (≥ KKTP ${kktp})</div><div class="value" style="color: var(--success);">${r.jumlahTuntas}</div></div>
         <div class="stat-box"><div class="label">Remedial</div><div class="value" style="color: var(--danger);">${r.jumlahRemedial}</div></div>
         <div class="stat-box"><div class="label">Rata-rata Kelas</div><div class="value">${r.rataRata}</div></div>
       `;
     }
 
-    function renderTabelInputNilai(siswaHasil) {
-      const soalHeaders = appState.soal
+    function renderTabelInputNilai(siswaHasil, active) {
+      const soalHeaders = active.soal
         .map((s) => `<th>S${s.no}<br><small>(Max ${s.bobot})</small></th>`)
         .join("");
 
       const rows = siswaHasil
         .map((m, sIdx) => {
-          const rawSiswa = appState.siswa[sIdx];
-          const inputs = appState.soal
+          const rawSiswa = active.siswa[sIdx];
+          const inputs = active.soal
             .map((s) => {
               const current = Number(rawSiswa.skorPerSoal?.[s.id] ?? 0);
               return `<td><input type="number" class="score-input" min="0" max="${s.bobot}" step="0.5" value="${current}" onchange="updateSkorSiswa('${rawSiswa.id}', '${s.id}', this.value)" /></td>`;
@@ -1225,13 +1560,14 @@
     }
 
     function updateSkorSiswa(siswaId, soalId, val) {
-      const soalObj = appState.soal.find((s) => s.id === soalId);
+      const active = getActiveMapel();
+      const soalObj = active.soal.find((s) => s.id === soalId);
       const maxSkor = soalObj ? Number(soalObj.bobot) || 1 : 1;
       let num = Number(val);
       if (!Number.isFinite(num) || num < 0) num = 0;
       if (num > maxSkor) num = maxSkor;
 
-      const siswaObj = appState.siswa.find((m) => m.id === siswaId);
+      const siswaObj = active.siswa.find((m) => m.id === siswaId);
       if (siswaObj) {
         siswaObj.skorPerSoal[soalId] = num;
         saveState();
@@ -1240,14 +1576,15 @@
     }
 
     function tambahSiswa() {
+      const active = getActiveMapel();
       const nama = prompt("Masukkan Nama Siswa:");
       if (!nama || !nama.trim()) return;
       const nisn = prompt("Masukkan NISN (opsional):", "-") || "-";
       const skorPerSoal = {};
-      appState.soal.forEach((s) => {
+      active.soal.forEach((s) => {
         skorPerSoal[s.id] = 0;
       });
-      appState.siswa.push({
+      active.siswa.push({
         id: `M_${Date.now()}`,
         nisn: cleanText(nisn, "-"),
         nama: cleanText(nama, "Siswa Baru"),
@@ -1259,23 +1596,24 @@
     }
 
     function hapusSiswa(siswaId) {
-      appState.siswa = appState.siswa.filter((m) => m.id !== siswaId);
+      const active = getActiveMapel();
+      active.siswa = active.siswa.filter((m) => m.id !== siswaId);
       saveState();
       renderAll();
       showToast("Data siswa dihapus");
     }
 
-    function renderTabelSoal() {
-      const rows = appState.soal
+    function renderTabelSoal(active) {
+      const rows = active.soal
         .map((s, idx) => `
           <tr>
             <td>${idx + 1}</td>
             <td><input type="text" class="form-control" style="min-width:120px;" value="${escapeHtml(s.tipe)}" onchange="updateSoalField('${s.id}', 'tipe', this.value)" /></td>
             <td><input type="number" class="score-input" min="0.5" step="0.5" value="${s.bobot}" onchange="updateSoalField('${s.id}', 'bobot', this.value)" /></td>
-            <td><input type="text" class="form-control" style="width:85px;" value="${escapeHtml(s.kodeTp)}" onchange="updateSoalField('${s.id}', 'kodeTp', this.value)" /></td>
+            <td><input type="text" class="form-control" style="width:95px;" value="${escapeHtml(s.kodeTp)}" onchange="updateSoalField('${s.id}', 'kodeTp', this.value)" /></td>
             <td><input type="text" class="form-control" style="min-width:220px;" value="${escapeHtml(s.deskripsiTp)}" onchange="updateSoalField('${s.id}', 'deskripsiTp', this.value)" /></td>
             <td><input type="text" class="form-control" style="min-width:140px;" value="${escapeHtml(s.pengecoh)}" onchange="updateSoalField('${s.id}', 'pengecoh', this.value)" /></td>
-            <td>${appState.soal.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" onclick="hapusSoal('${s.id}')">Hapus</button>` : "-"}</td>
+            <td>${active.soal.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" onclick="hapusSoal('${s.id}')">Hapus</button>` : "-"}</td>
           </tr>
         `)
         .join("");
@@ -1299,7 +1637,8 @@
     }
 
     function updateSoalField(soalId, field, val) {
-      const s = appState.soal.find((item) => item.id === soalId);
+      const active = getActiveMapel();
+      const s = active.soal.find((item) => item.id === soalId);
       if (!s) return;
       if (field === "bobot") {
         const num = Number(val);
@@ -1312,19 +1651,19 @@
     }
 
     function tambahSoal() {
-      const nextNum = appState.soal.length + 1;
+      const active = getActiveMapel();
+      const nextNum = active.soal.length + 1;
       const newId = `S${nextNum}_${Date.now().toString().slice(-3)}`;
-      appState.soal.push({
+      active.soal.push({
         id: newId,
         no: nextNum,
         tipe: "Pilihan Ganda",
         bobot: 1,
-        kodeTp: `TP-6.${nextNum}`,
+        kodeTp: `TP-${nextNum}`,
         deskripsiTp: "Tujuan Pembelajaran baru",
-        kunci: "A",
         pengecoh: "Belum dianalisis"
       });
-      appState.siswa.forEach((m) => {
+      active.siswa.forEach((m) => {
         m.skorPerSoal[newId] = 0;
       });
       saveState();
@@ -1333,9 +1672,10 @@
     }
 
     function hapusSoal(soalId) {
-      if (appState.soal.length <= 1) return;
-      appState.soal = appState.soal.filter((s) => s.id !== soalId);
-      appState.siswa.forEach((m) => {
+      const active = getActiveMapel();
+      if (active.soal.length <= 1) return;
+      active.soal = active.soal.filter((s) => s.id !== soalId);
+      active.siswa.forEach((m) => {
         delete m.skorPerSoal[soalId];
       });
       saveState();
@@ -1343,13 +1683,18 @@
       showToast("Butir soal dihapus");
     }
 
-    function resetContohData() {
-      if (!confirm("Muat ulang data contoh asesmen Pendidikan Pancasila Kelas VI-A?")) return;
-      appState = getDefaultState();
+    function resetContohMapelAktif() {
+      const active = getActiveMapel();
+      if (!confirm(`Muat ulang data contoh untuk mapel "${active.mapel}"?`)) return;
+      const fresh = createMapelPreset(active.mapel, active.id);
+      const idx = appState.mapelList.findIndex((m) => m.id === active.id);
+      if (idx !== -1) {
+        appState.mapelList[idx] = fresh;
+      }
       saveState();
       syncFormInputsFromState();
       renderAll();
-      showToast("Data contoh dimuat ulang");
+      showToast(`Data contoh ${fresh.mapel} dimuat ulang`);
     }
 
     function renderAnalisisPreview(rekapTp, analisisSoal) {
@@ -1418,14 +1763,14 @@
       `;
     }
 
-    function renderLaporanA4(data) {
-      const { profil, asesmen } = appState;
+    function renderLaporanA4(data, active) {
+      const { profil } = appState;
       const { siswaHasil, ringkasan, rekapTp, analisisSoal } = data;
 
       const metaParts = [
-        cleanText(asesmen.jenis, ""),
-        cleanText(asesmen.kelas, "Kelas VI-A"),
-        cleanText(asesmen.tahunAjaran, "") ? `Tahun Ajaran ${cleanText(asesmen.tahunAjaran).replace(/^Tahun Ajaran\s*/i, "")}` : ""
+        cleanText(active.jenis, ""),
+        cleanText(active.kelas, "Kelas VI-A"),
+        cleanText(active.tahunAjaran, "") ? `Tahun Ajaran ${cleanText(active.tahunAjaran).replace(/^Tahun Ajaran\s*/i, "")}` : ""
       ].filter(Boolean);
 
       const barisMeta = metaParts.join(" ");
@@ -1486,8 +1831,8 @@
         </div>
 
         <div class="report-title">LAPORAN HASIL ASESMEN & ANALISIS BUTIR SOAL</div>
-        <div class="report-meta">MATA PELAJARAN: ${escapeHtml(asesmen.mapel)}</div>
-        <div class="report-meta">${escapeHtml(barisMeta)} &nbsp; KKTP: ${escapeHtml(asesmen.kktp)}</div>
+        <div class="report-meta">MATA PELAJARAN: ${escapeHtml(active.mapel)}</div>
+        <div class="report-meta">${escapeHtml(barisMeta)} &nbsp; KKTP: ${escapeHtml(active.kktp)}</div>
         <div class="report-summary-line">
           Jumlah Siswa: <strong>${ringkasan.jumlahSiswa}</strong> &nbsp;
           Tuntas: <strong>${ringkasan.jumlahTuntas}</strong> &nbsp;
@@ -1572,18 +1917,20 @@
     }
 
     function unduhTemplateSiswaCSV() {
-      const soalCols = appState.soal.map((s) => `S${s.no}`).join(",");
-      const csv = `NISN,Nama Siswa,${soalCols}\n3150000001,CONTOH SISWA,${appState.soal.map((s) => s.bobot).join(",")}\n`;
+      const active = getActiveMapel();
+      const soalCols = active.soal.map((s) => `S${s.no}`).join(",");
+      const csv = `NISN,Nama Siswa,${soalCols}\n3150000001,CONTOH SISWA,${active.soal.map((s) => s.bobot).join(",")}\n`;
       const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "template_siswa_asesmen.csv";
+      a.download = `template_siswa_${active.mapel.toLowerCase().replace(/\s+/g, "_")}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
 
     function imporSiswaCSV(event) {
+      const active = getActiveMapel();
       const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
@@ -1601,7 +1948,7 @@
           if (!nama) continue;
           const nisn = cleanText(cols[0], "-");
           const skorPerSoal = {};
-          appState.soal.forEach((s, idx) => {
+          active.soal.forEach((s, idx) => {
             const rawVal = Number(cols[2 + idx]);
             const maxVal = Number(s.bobot) || 1;
             skorPerSoal[s.id] = Number.isFinite(rawVal) && rawVal >= 0 ? Math.min(rawVal, maxVal) : 0;
@@ -1615,10 +1962,10 @@
         }
 
         if (imported.length > 0) {
-          appState.siswa = imported;
+          active.siswa = imported;
           saveState();
           renderAll();
-          showToast(`${imported.length} data siswa diimpor`);
+          showToast(`${imported.length} data siswa diimpor ke ${active.mapel}`);
         }
       };
       reader.readAsText(file);
@@ -1626,6 +1973,7 @@
     }
 
     function eksporRekapCSV() {
+      const active = getActiveMapel();
       const data = computeAnalytics();
       const header = ["No", "NISN", "Nama Siswa", "Skor", "Nilai", "Status KKTP"].join(",");
       const rows = data.siswaHasil.map((m) =>
@@ -1636,12 +1984,11 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "rekap_nilai_asesmen.csv";
+      a.download = `rekap_${active.mapel.toLowerCase().replace(/\s+/g, "_")}.csv`;
       a.click();
       URL.revokeObjectURL(url);
     }
 
-    // Inisialisasi sesi saat halaman dibuka
     if (sessionStorage.getItem(SESSION_KEY) === "1") {
       showMainApp();
     }
