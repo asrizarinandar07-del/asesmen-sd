@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+full_html = """<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
@@ -580,6 +580,7 @@
       }
     }
   </style>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
   <!-- 1. Splash Screen -->
@@ -683,6 +684,11 @@
             <h3>Daftar Siswa & Skor Per Butir Soal</h3>
             <div style="display: flex; flex-wrap: wrap; gap: 6px;">
               <button type="button" class="btn btn-outline btn-sm" onclick="tambahSiswa()">+ Tambah Siswa</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="unduhTemplateExcelXLSX()">Unduh Template XLSX</button>
+              <label class="btn btn-teal btn-sm" style="margin: 0;">
+                Upload Excel (.xlsx)
+                <input type="file" accept=".xlsx,.xls" style="display: none;" onchange="imporExcelXLSX(event)" />
+              </label>
               <button type="button" class="btn btn-outline btn-sm" onclick="unduhTemplateSiswaCSV()">Unduh Template CSV</button>
               <label class="btn btn-outline btn-sm" style="margin: 0;">
                 Impor CSV
@@ -699,7 +705,7 @@
       <section id="tabSoal" class="tab-panel">
         <div class="card">
           <div class="card-header">
-            <h3>Pengaturan Butir Soal, Bobot & Tujuan Pembelajaran (TP)</h3>
+            <h3>Pengaturan Butir Soal, Kunci Jawaban, Bobot & Tujuan Pembelajaran (TP)</h3>
             <div style="display: flex; gap: 6px;">
               <button type="button" class="btn btn-teal btn-sm" onclick="tambahSoal()">+ Tambah Butir Soal</button>
               <button type="button" class="btn btn-outline btn-sm" onclick="resetContohMapelAktif()">Muat Ulang Data Contoh Mapel</button>
@@ -780,7 +786,7 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = "ASESMEN_SD_KURMER_V4_DROPDOWN6";
+    const STORAGE_KEY = "ASESMEN_SD_KURMER_V5_KUNCI_XLSX";
     const SESSION_KEY = "ASESMEN_SD_AUTH_SESSION";
     const AUTH_USER = "analisis";
     const AUTH_PASS = "sd105285";
@@ -891,6 +897,7 @@
             bobot: 1,
             kodeTp: "TP-IPAS-6.1",
             deskripsiTp: "Mendeskripsikan sistem organ tubuh manusia yang berkaitan dengan pernapasan/pencernaan",
+            kunci: "B",
             pengecoh: "A: 3 | B: 16 | C: 2 | D: 2"
           },
           {
@@ -900,6 +907,7 @@
             bobot: 1,
             kodeTp: "TP-IPAS-6.2",
             deskripsiTp: "Mengidentifikasi kearifan lokal dan pelestarian lingkungan sekitar",
+            kunci: "Benar",
             pengecoh: "Benar: 16 | Salah: 7"
           },
           {
@@ -909,6 +917,7 @@
             bobot: 2,
             kodeTp: "TP-IPAS-6.2",
             deskripsiTp: "Mengidentifikasi kearifan lokal dan pelestarian lingkungan sekitar",
+            kunci: "Menjaga kelestarian lingkungan",
             pengecoh: "Skor penuh: 15 | Skor sebagian: 5 | Skor 0: 3"
           }
         ];
@@ -943,6 +952,7 @@
             bobot: 1,
             kodeTp: "TP-MAT-6.1",
             deskripsiTp: "Menyelesaikan operasi hitung pecahan dan desimal dalam konteks sehari-hari",
+            kunci: "C",
             pengecoh: "A: 3 | B: 2 | C: 15 | D: 3"
           },
           {
@@ -952,6 +962,7 @@
             bobot: 1,
             kodeTp: "TP-MAT-6.2",
             deskripsiTp: "Menentukan keliling dan luas bangun datar komposit",
+            kunci: "A, C",
             pengecoh: "Tepat: 15 | Kurang tepat: 8"
           },
           {
@@ -961,6 +972,7 @@
             bobot: 2,
             kodeTp: "TP-MAT-6.2",
             deskripsiTp: "Menentukan keliling dan luas bangun datar komposit",
+            kunci: "Langkah perhitungan keliling & luas tepat",
             pengecoh: "Skor penuh: 13 | Skor sebagian: 7 | Skor 0: 3"
           }
         ];
@@ -995,6 +1007,7 @@
             bobot: 1,
             kodeTp: "TP-BIN-6.1",
             deskripsiTp: "Menentukan ide pokok dan informasi penting dari teks informatif",
+            kunci: "A",
             pengecoh: "A: 16 | B: 3 | C: 2 | D: 2"
           },
           {
@@ -1004,6 +1017,7 @@
             bobot: 1,
             kodeTp: "TP-BIN-6.2",
             deskripsiTp: "Menggunakan sinonim, antonim, dan kosakata baku dalam kalimat efektif",
+            kunci: "1-B; 2-A; 3-C",
             pengecoh: "Tepat: 17 | Kurang tepat: 6"
           },
           {
@@ -1013,6 +1027,7 @@
             bobot: 2,
             kodeTp: "TP-BIN-6.2",
             deskripsiTp: "Menggunakan sinonim, antonim, dan kosakata baku dalam kalimat efektif",
+            kunci: "Kalimat baku dan padu",
             pengecoh: "Skor penuh: 15 | Skor sebagian: 6 | Skor 0: 2"
           }
         ];
@@ -1046,6 +1061,7 @@
           bobot: 1,
           kodeTp: "TP-6.1",
           deskripsiTp: "Mengidentifikasi penerapan nilai-nilai Pancasila dalam kehidupan sehari-hari",
+          kunci: "B",
           pengecoh: "A: 4 | B: 15 | C: 2 | D: 2"
         },
         {
@@ -1055,6 +1071,7 @@
           bobot: 1,
           kodeTp: "TP-6.2",
           deskripsiTp: "Menjelaskan hubungan antara hak, kewajiban, dan norma di lingkungan masyarakat",
+          kunci: "C",
           pengecoh: "A: 3 | B: 5 | C: 13 | D: 2"
         },
         {
@@ -1064,6 +1081,7 @@
           bobot: 2,
           kodeTp: "TP-6.2",
           deskripsiTp: "Menjelaskan hubungan antara hak, kewajiban, dan norma di lingkungan masyarakat",
+          kunci: "Musyawarah mufakat",
           pengecoh: "Skor penuh: 14 | Skor sebagian: 6 | Skor 0: 3"
         }
       ];
@@ -1131,6 +1149,7 @@
           bobot: Number.isFinite(bobotVal) && bobotVal > 0 ? bobotVal : 1,
           kodeTp: cleanText(s?.kodeTp, `TP-${sIdx + 1}`),
           deskripsiTp: cleanText(s?.deskripsiTp, "Tujuan Pembelajaran belum diisi"),
+          kunci: cleanText(s?.kunci, "-"),
           pengecoh: cleanText(s?.pengecoh, "Belum dianalisis")
         };
       });
@@ -1296,6 +1315,7 @@
           bobot: 1,
           kodeTp: "TP-1",
           deskripsiTp: `Capaian pembelajaran ${namaBersih} bagian 1`,
+          kunci: "A",
           pengecoh: "Belum dianalisis"
         },
         {
@@ -1305,6 +1325,7 @@
           bobot: 2,
           kodeTp: "TP-2",
           deskripsiTp: `Capaian pembelajaran ${namaBersih} bagian 2`,
+          kunci: "Sesuai rubrik",
           pengecoh: "Belum dianalisis"
         }
       ];
@@ -1501,6 +1522,7 @@
         return {
           no: idx + 1,
           tipe: normalizeJenisSoal(s.tipe, "Pilihan Ganda"),
+          kunci: cleanText(s.kunci, "-"),
           indeksPText: indeksP.toFixed(2),
           kesukaran,
           indeksDText: indeksD.toFixed(2),
@@ -1643,7 +1665,7 @@
             `<option value="${escapeHtml(jenis)}" ${jenis === selected ? "selected" : ""}>${escapeHtml(jenis)}</option>`
         )
         .join("");
-      return `<select class="form-control" style="min-width: 180px;" onchange="updateSoalField('${soalId}', 'tipe', this.value)">${options}</select>`;
+      return `<select class="form-control" style="min-width: 175px;" onchange="updateSoalField('${soalId}', 'tipe', this.value)">${options}</select>`;
     }
 
     function renderTabelSoal(active) {
@@ -1653,9 +1675,10 @@
             <td>${idx + 1}</td>
             <td>${renderDropdownJenisSoal(s.id, s.tipe)}</td>
             <td><input type="number" class="score-input" min="0.5" step="0.5" value="${s.bobot}" onchange="updateSoalField('${s.id}', 'bobot', this.value)" /></td>
-            <td><input type="text" class="form-control" style="width:95px;" value="${escapeHtml(s.kodeTp)}" onchange="updateSoalField('${s.id}', 'kodeTp', this.value)" /></td>
-            <td><input type="text" class="form-control" style="min-width:220px;" value="${escapeHtml(s.deskripsiTp)}" onchange="updateSoalField('${s.id}', 'deskripsiTp', this.value)" /></td>
-            <td><input type="text" class="form-control" style="min-width:140px;" value="${escapeHtml(s.pengecoh)}" onchange="updateSoalField('${s.id}', 'pengecoh', this.value)" /></td>
+            <td><input type="text" class="form-control" style="width:90px;" value="${escapeHtml(s.kodeTp)}" onchange="updateSoalField('${s.id}', 'kodeTp', this.value)" /></td>
+            <td><input type="text" class="form-control" style="min-width:200px;" value="${escapeHtml(s.deskripsiTp)}" onchange="updateSoalField('${s.id}', 'deskripsiTp', this.value)" /></td>
+            <td><input type="text" class="form-control" style="min-width:130px;" value="${escapeHtml(cleanText(s.kunci, "-"))}" onchange="updateSoalField('${s.id}', 'kunci', this.value)" /></td>
+            <td><input type="text" class="form-control" style="min-width:130px;" value="${escapeHtml(s.pengecoh)}" onchange="updateSoalField('${s.id}', 'pengecoh', this.value)" /></td>
             <td>${active.soal.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" onclick="hapusSoal('${s.id}')">Hapus</button>` : "-"}</td>
           </tr>
         `)
@@ -1670,6 +1693,7 @@
               <th>Bobot / Skor Max</th>
               <th>Kode TP</th>
               <th>Deskripsi Tujuan Pembelajaran (TP)</th>
+              <th>Kunci Jawaban</th>
               <th>Distribusi / Pengecoh</th>
               <th>Aksi</th>
             </tr>
@@ -1706,6 +1730,7 @@
         bobot: 1,
         kodeTp: `TP-${nextNum}`,
         deskripsiTp: "Tujuan Pembelajaran baru",
+        kunci: "-",
         pengecoh: "Belum dianalisis"
       });
       active.siswa.forEach((m) => {
@@ -1778,6 +1803,7 @@
             <tr>
               <th>No</th>
               <th>Tipe</th>
+              <th>Kunci</th>
               <th>Indeks P</th>
               <th>Kesukaran</th>
               <th>Indeks D</th>
@@ -1793,6 +1819,7 @@
               <tr>
                 <td>${a.no}</td>
                 <td>${escapeHtml(a.tipe)}</td>
+                <td><strong>${escapeHtml(a.kunci)}</strong></td>
                 <td>${escapeHtml(a.indeksPText)}</td>
                 <td>${escapeHtml(a.kesukaran)}</td>
                 <td>${escapeHtml(a.indeksDText)}</td>
@@ -1858,6 +1885,7 @@
           <tr>
             <td>${a.no}</td>
             <td>${escapeHtml(a.tipe)}</td>
+            <td>${escapeHtml(a.kunci)}</td>
             <td>${escapeHtml(a.indeksPText)}</td>
             <td>${escapeHtml(a.kesukaran)}</td>
             <td>${escapeHtml(a.indeksDText)}</td>
@@ -1925,6 +1953,7 @@
               <tr>
                 <th>No</th>
                 <th>Tipe</th>
+                <th>Kunci</th>
                 <th>Indeks P</th>
                 <th>Kesukaran</th>
                 <th>Indeks D</th>
@@ -1959,6 +1988,129 @@
     function cetakLaporanA4() {
       renderAll();
       window.print();
+    }
+
+    function unduhTemplateExcelXLSX() {
+      if (typeof XLSX === "undefined") {
+        showToast("Pustaka Excel belum termuat, pastikan koneksi internet aktif lalu muat ulang");
+        return;
+      }
+      const active = getActiveMapel();
+      const wb = XLSX.utils.book_new();
+
+      const kunciRows = active.soal.map((s, idx) => ({
+        "No": idx + 1,
+        "Kode Soal": `S${idx + 1}`,
+        "Jenis Soal": normalizeJenisSoal(s.tipe, "Pilihan Ganda"),
+        "Kode TP": cleanText(s.kodeTp, `TP-${idx + 1}`),
+        "Deskripsi TP": cleanText(s.deskripsiTp, ""),
+        "Bobot": Number(s.bobot) || 1,
+        "Kunci Jawaban": cleanText(s.kunci, "-"),
+        "Distribusi / Pengecoh": cleanText(s.pengecoh, "")
+      }));
+      const wsKunci = XLSX.utils.json_to_sheet(kunciRows);
+      XLSX.utils.book_append_sheet(wb, wsKunci, "KUNCI_JAWABAN_SOAL");
+
+      const siswaRows = active.siswa.map((m, idx) => {
+        const row = {
+          "No": idx + 1,
+          "NISN": cleanText(m.nisn, "-"),
+          "Nama Siswa": cleanText(m.nama, "")
+        };
+        active.soal.forEach((s, sIdx) => {
+          row[`S${sIdx + 1}_Jwb`] = "";
+          row[`S${sIdx + 1}_Skor`] = Number(m.skorPerSoal?.[s.id] ?? 0) || 0;
+        });
+        return row;
+      });
+      const wsSiswa = XLSX.utils.json_to_sheet(siswaRows);
+      XLSX.utils.book_append_sheet(wb, wsSiswa, "JAWABAN_DAN_SKOR_SISWA");
+
+      const safeName = cleanText(active.mapel, "asesmen").toLowerCase().replace(/[^a-z0-9]+/gi, "_");
+      XLSX.writeFile(wb, `template_${safeName}.xlsx`);
+      showToast("Template Excel (.xlsx) berhasil diunduh");
+    }
+
+    function imporExcelXLSX(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (typeof XLSX === "undefined") {
+        showToast("Pustaka Excel belum termuat, pastikan koneksi internet aktif lalu muat ulang");
+        event.target.value = "";
+        return;
+      }
+
+      const active = getActiveMapel();
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: "array" });
+
+          const kunciSheetName = wb.SheetNames.find((n) => n.toUpperCase().includes("KUNCI")) || wb.SheetNames[0];
+          if (kunciSheetName) {
+            const kunciJson = XLSX.utils.sheet_to_json(wb.Sheets[kunciSheetName], { defval: "" });
+            if (Array.isArray(kunciJson) && kunciJson.length > 0) {
+              active.soal = kunciJson.map((r, idx) => {
+                const existing = active.soal[idx];
+                const id = existing ? existing.id : `S${idx + 1}_${Date.now().toString().slice(-3)}`;
+                const bobotNum = Number(r["Bobot"] ?? r["Bobot / Skor Max"] ?? existing?.bobot ?? 1);
+                return {
+                  id,
+                  no: idx + 1,
+                  tipe: normalizeJenisSoal(r["Jenis Soal"] ?? r["Tipe Soal"] ?? existing?.tipe, "Pilihan Ganda"),
+                  bobot: Number.isFinite(bobotNum) && bobotNum > 0 ? bobotNum : 1,
+                  kodeTp: cleanText(r["Kode TP"] ?? existing?.kodeTp, `TP-${idx + 1}`),
+                  deskripsiTp: cleanText(r["Deskripsi TP"] ?? r["Deskripsi Tujuan Pembelajaran (TP)"] ?? existing?.deskripsiTp, ""),
+                  kunci: cleanText(r["Kunci Jawaban"] ?? existing?.kunci, "-"),
+                  pengecoh: cleanText(r["Distribusi / Pengecoh"] ?? existing?.pengecoh, "")
+                };
+              });
+            }
+          }
+
+          const siswaSheetName =
+            wb.SheetNames.find((n) => n.toUpperCase().includes("SISWA") || n.toUpperCase().includes("SKOR") || n.toUpperCase().includes("JAWABAN")) ||
+            wb.SheetNames[1];
+
+          if (siswaSheetName) {
+            const siswaJson = XLSX.utils.sheet_to_json(wb.Sheets[siswaSheetName], { defval: "" });
+            const importedSiswa = [];
+            siswaJson.forEach((r, idx) => {
+              const nama = cleanText(r["Nama Siswa"] ?? r["Nama"] ?? "", "");
+              if (!nama || nama.toUpperCase().includes("RATA-RATA")) return;
+              const nisn = cleanText(r["NISN"] ?? "-", "-");
+              const skorPerSoal = {};
+              active.soal.forEach((s, sIdx) => {
+                const colSkor = r[`S${sIdx + 1}_Skor`] !== "" && r[`S${sIdx + 1}_Skor`] !== undefined
+                  ? r[`S${sIdx + 1}_Skor`]
+                  : r[`S${sIdx + 1}`];
+                const rawNum = Number(colSkor);
+                const maxSkor = Number(s.bobot) || 1;
+                skorPerSoal[s.id] = Number.isFinite(rawNum) && rawNum >= 0 ? Math.min(rawNum, maxSkor) : 0;
+              });
+              importedSiswa.push({
+                id: `M_XLSX_${Date.now()}_${idx}`,
+                nisn,
+                nama,
+                skorPerSoal
+              });
+            });
+
+            if (importedSiswa.length > 0) {
+              active.siswa = importedSiswa;
+            }
+          }
+
+          saveState();
+          renderAll();
+          showToast(`Data Excel (.xlsx) berhasil diimpor ke ${active.mapel}`);
+        } catch (err) {
+          showToast("Gagal membaca file Excel (.xlsx)");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      event.target.value = "";
     }
 
     function unduhTemplateSiswaCSV() {
@@ -2040,3 +2192,9 @@
   </script>
 </body>
 </html>
+"""
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(full_html.strip() + "\n")
+
+print("Generated index.html successfully. Length:", len(full_html))
